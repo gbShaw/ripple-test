@@ -1,0 +1,63 @@
+#Antomicalanalysis-mixedeffectsmodel:(thisisatemplate,don'tmodify)
+#
+#loadrequiredpackages,ifnotinstalled,theninstallthem.
+if(!require('lme4'))
+  install.packages("lme4")
+if(!require('lsmeans'))
+  install.packages("lsmeans")
+if(!require('afex'))
+  install.packages("afex")
+#
+#library(multcompView)
+#library(multcomp)
+#
+#Loaddata:(selectmanually)
+fileName='dataForLME_temp.csv'
+stat="temp";
+#SETTHECORRECTPATHTODATAFILESCREATEDINMATLAB(MANUALLY):
+#Definethecorrectpath:
+parentfolder='/HDD/ripple-representation-learning/behav/temp/';
+data_file<-paste(parentfolder,fileName,sep="")
+D<-read.table(data_file,header=TRUE,sep=",")
+#
+#Outfiles:
+path<-paste(parentfolder,sep="")
+file1<-paste("mixed_effects_model_",stat,".csv",sep="")
+file2<-paste("tvalues_",stat,".csv",sep="")
+file3<-paste("lsmeans_trialType_",stat,".csv",sep="")
+file4<-paste("contrast_trialType_",stat,".csv",sep="")
+dir.create(path)
+file1=file.path(path,file1)
+file2=file.path(path,file2)
+file3=file.path(path,file3)
+file4=file.path(path,file4)
+setwd(path)
+#
+model<-mixed(ACC~trialType*session+ (1|subject),data=D,test_intercept=FALSE)
+write.csv(model$anova_table,file1)
+summary(model$full.model)
+anova(model)
+#
+coef(summary(model))
+write.csv(coef(summary(model)),file2)
+#
+output3<-lsmeans(model,pairwise~trialType,adjust="None",mode="kenward-roger")
+write.csv(summary(output3$lsmeans),file3)
+write.csv(summary(output3$contrast),file4)
+#==================================
+file5<-paste("contrast_trialType_by_session_",stat,".csv",sep="")
+file5=file.path(path,file5)
+file6<-paste("contrast_emmeans_trialType_by_session_",stat,".csv",sep="")
+file6=file.path(path,file6)
+emm_i1 <- emmeans(model, "trialType", by = c("session"))
+output=update(pairs(emm_i1), by = NULL, adjust = "holm")
+write.csv(summary(output),file5)
+write.csv(summary(emm_i1),file6)
+file5<-paste("contrast_session_by_trialType_",stat,".csv",sep="")
+file5=file.path(path,file5)
+file6<-paste("contrast_emmeans_session_by_trialType_",stat,".csv",sep="")
+file6=file.path(path,file6)
+emm_i1 <- emmeans(model, "session", by = c("trialType"))
+output=update(pairs(emm_i1), by = NULL, adjust = "holm")
+write.csv(summary(output),file5)
+write.csv(summary(emm_i1),file6)
